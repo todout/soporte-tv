@@ -1,0 +1,55 @@
+name: Build Soporte TV APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Prepare APK output
+        run: |
+          mkdir -p output
+          cp app/build/outputs/apk/debug/app-debug.apk output/soporte-tv.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soporte-tv-apk
+          path: output/soporte-tv.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        with:
+          tag_name: latest
+          name: Soporte TV APK
+          body: |
+            **Soporte TV — Puente ADB por Tailscale bajo demanda para Android TV**
+            - Descarga directa (Downloader): `https://github.com/${{ github.repository }}/releases/latest/download/soporte-tv.apk`
+          files: output/soporte-tv.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
