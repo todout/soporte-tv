@@ -15,8 +15,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvTailscaleIp: TextView
     private lateinit var tvAdbStatus: TextView
     private lateinit var tvPairStatus: TextView
+    private lateinit var tvNextStep: TextView
     private lateinit var btnStopExit: Button
     private lateinit var btnOpenDevSettings: Button
+    private lateinit var btnShowGuide: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,8 +28,10 @@ class MainActivity : AppCompatActivity() {
         tvTailscaleIp = findViewById(R.id.tvTailscaleIp)
         tvAdbStatus = findViewById(R.id.tvAdbStatus)
         tvPairStatus = findViewById(R.id.tvPairStatus)
+        tvNextStep = findViewById(R.id.tvNextStep)
         btnStopExit = findViewById(R.id.btnStopExit)
         btnOpenDevSettings = findViewById(R.id.btnOpenDevSettings)
+        btnShowGuide = findViewById(R.id.btnShowGuide)
 
         btnStopExit.setOnClickListener {
             stopAndExit()
@@ -35,6 +39,10 @@ class MainActivity : AppCompatActivity() {
 
         btnOpenDevSettings.setOnClickListener {
             openDeveloperSettings()
+        }
+
+        btnShowGuide.setOnClickListener {
+            openOnboarding()
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -45,6 +53,14 @@ class MainActivity : AppCompatActivity() {
 
         btnStopExit.requestFocus()
         BridgeService.start(this)
+
+        if (!OnboardingActivity.isCompleted(this)) {
+            openOnboarding()
+        }
+    }
+
+    private fun openOnboarding() {
+        startActivity(Intent(this, OnboardingActivity::class.java))
     }
 
     override fun onResume() {
@@ -121,6 +137,31 @@ class MainActivity : AppCompatActivity() {
         } else {
             tvPairStatus.text = "Vinculación: Esperando (solo necesaria la primera vez)"
             tvPairStatus.setTextColor(Color.parseColor("#94A3B8"))
+        }
+
+        val adbReady = adbPort > 0 || BridgeService.classic5555Open
+        val conns = BridgeService.activeConnections.get()
+        when {
+            conns > 0 -> {
+                tvNextStep.text = "✓ Soporte conectado. Dejá esta pantalla abierta hasta que terminen."
+                tvNextStep.setTextColor(Color.parseColor("#22C55E"))
+            }
+            tsIp.isEmpty() -> {
+                tvNextStep.text = "Siguiente paso: abrí la app Tailscale, conectala y volvé a Soporte TV."
+                tvNextStep.setTextColor(Color.parseColor("#FDE047"))
+            }
+            !adbReady -> {
+                tvNextStep.text = "Siguiente paso: tocá \"Opciones de Desarrollador\" y activá \"Depuración inalámbrica\"."
+                tvNextStep.setTextColor(Color.parseColor("#FDE047"))
+            }
+            pairPort > 0 -> {
+                tvNextStep.text = "✓ ¡Vinculación lista! Pasale el código de 6 dígitos y tu IP ($tsIp)."
+                tvNextStep.setTextColor(Color.parseColor("#38BDF8"))
+            }
+            else -> {
+                tvNextStep.text = "✓ ¡Todo listo! Pasale tu IP Tailscale ($tsIp) a quien te ayuda."
+                tvNextStep.setTextColor(Color.parseColor("#22C55E"))
+            }
         }
     }
 }
